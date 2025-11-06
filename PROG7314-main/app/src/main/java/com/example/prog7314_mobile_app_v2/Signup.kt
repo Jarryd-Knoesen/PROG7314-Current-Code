@@ -52,7 +52,7 @@ class Signup : AppCompatActivity() {
         val googleButton = findViewById<LinearLayout>(R.id.btnGoogleSignup)
 
         // =====================================
-        // 🔸 EMAIL + PASSWORD SIGNUP
+        // EMAIL + PASSWORD SIGNUP
         // =====================================
         signupButton.setOnClickListener {
             val firstName = firstNameInput.text.toString().trim()
@@ -140,7 +140,7 @@ class Signup : AppCompatActivity() {
         }
 
         // =====================================
-        // 🔸 GOOGLE SIGNUP
+        // GOOGLE SIGNUP
         // =====================================
         val googleSignInLauncher = registerForActivityResult(
             ActivityResultContracts.StartActivityForResult()
