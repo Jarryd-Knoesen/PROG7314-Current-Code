@@ -5,17 +5,22 @@ import android.os.Bundle
 import android.widget.Button
 import android.widget.TextView
 import android.widget.EditText
+import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
-import android.util.Patterns
+import com.example.prog7314_mobile_app_v2.helper.BiometricHelper
 
 class MainActivity : AppCompatActivity() {
+
+    private lateinit var biometricHelper: BiometricHelper
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContentView(R.layout.activity_main)
+
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main)) { v, insets ->
             val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
             v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
@@ -27,9 +32,18 @@ class MainActivity : AppCompatActivity() {
 
         val loginButton = findViewById<Button>(R.id.btnLogin)
         val signupButton = findViewById<TextView>(R.id.tvSignup)
+        val biometricButton = findViewById<Button>(R.id.btnBiometric)
+
+        biometricHelper = BiometricHelper(this) { success ->
+            if (success) {
+                startActivity(Intent(this, Home::class.java))
+                finish()
+            } else {
+                Toast.makeText(this, "Biometric Authentication Failed", Toast.LENGTH_SHORT).show()
+            }
+        }
 
         loginButton.setOnClickListener {
-
             val email = emailInput.text.toString()
             val password = passwordInput.text.toString()
 
@@ -46,11 +60,17 @@ class MainActivity : AppCompatActivity() {
             startActivity(Intent(this, Signup::class.java))
             finish()
         }
+
+        biometricButton.setOnClickListener {
+            if (biometricHelper.isBiometricAvailable()) {
+                biometricHelper.authenticate()
+            } else {
+                Toast.makeText(this, "Biometric not available on this device", Toast.LENGTH_LONG).show()
+            }
+        }
     }
 
     fun isUserValid(password: String, email: String): Boolean {
-        // put the code to check the database here
         return true
     }
-
 }
