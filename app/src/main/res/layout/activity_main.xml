@@ -100,6 +100,20 @@
                 android:text="Login" />
 
             <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnGoogle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:text="Sign in with Google"
+                android:backgroundTint="#4285F4"
+                android:textColor="#FFFFFF"
+                android:paddingLeft="12dp"
+                app:icon="@drawable/ic_google"
+                app:iconPadding="12dp"
+                app:iconGravity="textStart"
+                app:iconSize="24dp"/>
+
+            <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnBiometric"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -124,5 +138,4 @@
 
         </LinearLayout>
     </androidx.cardview.widget.CardView>
-
 </androidx.constraintlayout.widget.ConstraintLayout>
