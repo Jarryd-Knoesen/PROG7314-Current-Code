@@ -11,4 +11,9 @@ class UserSessionRepository(context: Context) {
     suspend fun saveSession(session: UserSessionEntity) = dao.saveSession(session)
 
     suspend fun clearSession() = dao.clearSession()
+
+    suspend fun markSynced(session: UserSessionEntity) {
+        dao.update(session.copy(isSynced = true))
+    }
+
 }

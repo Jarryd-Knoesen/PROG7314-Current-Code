@@ -4,6 +4,14 @@ import androidx.room.*
 
 @Dao
 interface ProjectDao {
+
+    //Pulling all of the unsynced data
+    @Query("SELECT * FROM projectList WHERE isSynced = 0")
+    suspend fun getUnsynced(): List<ProjectEntity>
+
+    @Update
+    suspend fun update(project: ProjectEntity)
+
     @Query("SELECT * FROM projectList")
     suspend fun getAllProjects(): List<ProjectEntity>
 

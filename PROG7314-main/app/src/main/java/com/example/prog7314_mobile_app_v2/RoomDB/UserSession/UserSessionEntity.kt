@@ -11,5 +11,8 @@ data class UserSessionEntity (
     val surname: String,
     val phone: String,
     val theme: String,
-    val language: String
+    val language: String,
+
+    //Syncing File
+    val isSynced: Boolean= false
 )

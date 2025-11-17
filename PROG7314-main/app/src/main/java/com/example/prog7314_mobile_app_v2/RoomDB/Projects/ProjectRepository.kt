@@ -38,6 +38,12 @@ class ProjectRepository(context: Context) : BaseRepository<ProjectEntity> {
         return projects
     }
 
+
+    //Adding the function to check all of the synced data for the projects
+    suspend fun markSynced(project: ProjectEntity) {
+        dao.update(project.copy(isSynced = true))
+    }
+
     suspend fun fetchAndSaveProjects(uid: String) {
         withContext(Dispatchers.IO) {
             try {

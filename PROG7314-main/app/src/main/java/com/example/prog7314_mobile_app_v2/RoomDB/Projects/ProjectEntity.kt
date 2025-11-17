@@ -13,13 +13,19 @@ data class ProjectEntity(
     val description: String?,
     val memberUids: List<String>,
     val members: List<MemberEntity>,
-    val tasks: List<TaskEntity>
+    val tasks: List<TaskEntity>,
+
+    //Syncing File
+    val isSynced: Boolean= false
 )
 
 data class MemberEntity(
     val uid: String,
     val fullName: String,
-    val email: String
+    val email: String,
+
+    //Syncing File
+    val isSynced: Boolean= false
 )
 
 data class TaskEntity(
@@ -29,5 +35,8 @@ data class TaskEntity(
     val description: String?,
     val assignedTo: String?,
     val status: String?,
-    val colorStatus: String?
+    val colorStatus: String?,
+
+    //Syncing File
+    val isSynced: Boolean= false
 )
