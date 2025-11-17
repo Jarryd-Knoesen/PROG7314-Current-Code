@@ -115,6 +115,15 @@
                 android:text="@string/login_button"
                 android:textColor="?attr/colorOnPrimary" />
 
+            <Button
+                android:id="@+id/btnBiometricLogin"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:backgroundTint="?attr/colorPrimary"
+                android:text="Login with Fingerprint"
+                android:textColor="?attr/colorOnPrimary" />
+
             <LinearLayout
                 android:id="@+id/btnGoogleLogin"
                 android:layout_width="match_parent"
