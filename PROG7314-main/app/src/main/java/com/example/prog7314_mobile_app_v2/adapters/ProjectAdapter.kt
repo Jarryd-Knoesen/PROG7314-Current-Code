@@ -1,6 +1,5 @@
 package com.example.prog7314_mobile_app_v2.adapters
 
-import android.content.Context
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -8,12 +7,12 @@ import android.widget.ImageButton
 import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
 import com.example.prog7314_mobile_app_v2.R
-import com.example.prog7314_mobile_app_v2.models.ProjectModel
+import com.example.prog7314_mobile_app_v2.RoomDB.Projects.ProjectEntity
 
 class ProjectAdapter(
-    private var projects: List<ProjectModel>,
-    private val onProjectClick: (ProjectModel) -> Unit,
-    private val onDeleteClick: (ProjectModel) -> Unit
+    private var projects: List<ProjectEntity>,
+    private val onProjectClick: (ProjectEntity) -> Unit,
+    private val onDeleteClick: (ProjectEntity) -> Unit
 ) : RecyclerView.Adapter<ProjectAdapter.ProjectViewHolder>() {
 
     inner class ProjectViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
@@ -36,9 +35,8 @@ class ProjectAdapter(
 
     override fun getItemCount(): Int = projects.size
 
-    fun updateProjects(newProjects: List<ProjectModel>) {
+    fun updateProjects(newProjects: List<ProjectEntity>) {
         projects = newProjects
         notifyDataSetChanged()
     }
 }
-

@@ -8,12 +8,12 @@ import android.widget.Button
 import android.widget.EditText
 import androidx.fragment.app.Fragment
 import androidx.appcompat.app.AppCompatActivity
-import com.example.prog7314_mobile_app_v2.Retrofit.ApiClient
-import com.example.prog7314_mobile_app_v2.Retrofit.ProjectsApi
-import com.example.prog7314_mobile_app_v2.models.CreateProjectModel
-import retrofit2.Call
-import retrofit2.Callback
-import retrofit2.Response
+import com.example.prog7314_mobile_app_v2.RoomDB.AppDatabase
+import com.example.prog7314_mobile_app_v2.RoomDB.Projects.ProjectEntity
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import java.util.*
 
 class FragmentCreateProject : Fragment() {
 
@@ -39,30 +39,31 @@ class FragmentCreateProject : Fragment() {
     }
 
     private fun createProject(name: String) {
-        val api = ApiClient.instance.create(ProjectsApi::class.java)
-        val request = CreateProjectModel(name, "")
+        CoroutineScope(Dispatchers.IO).launch {
+            val db = AppDatabase.getDatabase(requireContext())
 
-        api.createProject(request).enqueue(object : Callback<Void> {
-            override fun onResponse(call: Call<Void>, response: Response<Void>) {
-                if (response.isSuccessful) {
-                    println("✅ Project created successfully")
+            val project = ProjectEntity(
+                projectID = "P${System.currentTimeMillis()}", // simple unique ID
+                name = name,
+                description = "",
+                memberUids = emptyList(),
+                members = emptyList(),
+                tasks = emptyList(),
+                isSynced = false
+            )
 
-                    // Go back to project list
-                    parentFragmentManager.beginTransaction()
-                        .replace(R.id.fragment_container, FragmentProjects())
-                        .addToBackStack(null)
-                        .commit()
+            db.projectDao().insertAll(listOf(project))
 
-                    (requireActivity() as AppCompatActivity).supportActionBar?.setDisplayHomeAsUpEnabled(true)
+            CoroutineScope(Dispatchers.Main).launch {
+                println("✅ Project saved in RoomDB successfully")
 
-                } else {
-                    println("⚠ Error creating project: ${response.code()} ${response.message()}")
-                }
+                parentFragmentManager.beginTransaction()
+                    .replace(R.id.fragment_container, FragmentProjects())
+                    .addToBackStack(null)
+                    .commit()
+
+                (requireActivity() as AppCompatActivity).supportActionBar?.setDisplayHomeAsUpEnabled(true)
             }
-
-            override fun onFailure(call: Call<Void>, t: Throwable) {
-                println("❌ API call failed: ${t.message}")
-            }
-        })
+        }
     }
 }
