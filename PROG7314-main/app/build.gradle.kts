@@ -54,6 +54,7 @@ dependencies {
     implementation(libs.androidx.cardview)
     implementation(libs.firebase.database)
     implementation(libs.firebase.firestore)
+    implementation(libs.firebase.functions)
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
@@ -65,4 +66,5 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-viewmodel-ktx:2.8.7")
     implementation(libs.androidx.biometric)
     implementation(libs.androidx.security.crypto)
+    implementation ("com.google.firebase:firebase-firestore-ktx")
 }

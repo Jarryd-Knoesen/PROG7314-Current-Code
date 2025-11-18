@@ -31,6 +31,11 @@ import com.example.prog7314_mobile_app_v2.models.CreateTaskModel
 import com.example.prog7314_mobile_app_v2.models.ProjectModel
 import com.example.prog7314_mobile_app_v2.models.ProjectsRepository
 import com.example.prog7314_mobile_app_v2.models.TaskModel
+import com.example.prog7314_mobile_app_v2.services.NotificationHelper
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.DocumentChange
+import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.ListenerRegistration
 import retrofit2.Retrofit
 import java.util.Date
 import java.util.TimeZone
@@ -42,12 +47,58 @@ class FragmentTasks : Fragment() {
 
     private lateinit var tasksApi: TasksApi
 
+    // listener object to check for changes to notify user
+    private var taskListenerRegistration: ListenerRegistration? = null
+
+    // listener method
+    private fun startTaskListener(projectID: String) {
+        val uid = FirebaseAuth.getInstance().currentUser!!.uid
+
+        taskListenerRegistration = FirebaseFirestore.getInstance()
+            .collection("projects")
+            .document(projectID)
+            .collection("tasks")
+            .addSnapshotListener { snapshots, error ->
+                if (error != null || snapshots == null) return@addSnapshotListener
+
+                for (dc in snapshots.documentChanges) {
+                    val taskName = dc.document.getString("name") ?: "Task"
+
+                    when (dc.type) {
+                        DocumentChange.Type.ADDED -> {
+                            NotificationHelper.sendNotification(
+                                requireContext(),
+                                "New Task Assigned",
+                                "$taskName was added to this project"
+                            )
+                        }
+
+                        DocumentChange.Type.MODIFIED -> {
+                            NotificationHelper.sendNotification(
+                                requireContext(),
+                                "Task Updated",
+                                "$taskName was changed"
+                            )
+                        }
+
+                        DocumentChange.Type.REMOVED -> {
+                            NotificationHelper.sendNotification(
+                                requireContext(),
+                                "Task Deleted",
+                                "$taskName was removed"
+                            )
+                        }
+                    }
+                }
+            }
+    }
 
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
         savedInstanceState: Bundle?
     ): View? {
+
         val view = inflater.inflate(R.layout.fragment_project_tasks_view, container, false)
 
         val btnTaskOverview = view.findViewById<Button>(R.id.btnTaskOverview)
@@ -97,6 +148,8 @@ class FragmentTasks : Fragment() {
 
         projectID?.let {
             loadTasks(it)
+            // listening for updates to notify user
+            startTaskListener(it)
         }
 
 
@@ -412,5 +465,8 @@ class FragmentTasks : Fragment() {
             }
         })
     }
-
+    override fun onDestroyView() {
+        taskListenerRegistration?.remove()
+        super.onDestroyView()
+    }
 }

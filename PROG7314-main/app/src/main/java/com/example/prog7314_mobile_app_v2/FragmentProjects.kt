@@ -16,7 +16,11 @@ import com.example.prog7314_mobile_app_v2.Retrofit.ApiClient
 import com.example.prog7314_mobile_app_v2.Retrofit.ProjectsApi
 import com.example.prog7314_mobile_app_v2.adapters.ProjectAdapter
 import com.example.prog7314_mobile_app_v2.models.ProjectModel
+import com.example.prog7314_mobile_app_v2.services.NotificationHelper
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.DocumentChange
+import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.ListenerRegistration
 import retrofit2.Call
 import retrofit2.Callback
 import retrofit2.Response
@@ -26,6 +30,48 @@ class FragmentProjects : Fragment() {
     private lateinit var recyclerView: RecyclerView
     private lateinit var adapter: ProjectAdapter
     private var projectsList: MutableList<ProjectModel> = mutableListOf()
+    // variable to listen for changes to notify user
+    private var projectListenerRegistration: ListenerRegistration? = null
+
+    // listener method
+    private fun startProjectListener() {
+        val uid = FirebaseAuth.getInstance().currentUser!!.uid
+
+        projectListenerRegistration = FirebaseFirestore.getInstance()
+            .collection("projects")
+            .whereArrayContains("memberUids", uid)
+            .addSnapshotListener { snapshots, error ->
+                if (error != null || snapshots == null) return@addSnapshotListener
+
+                for (dc in snapshots.documentChanges) {
+                    val projectName = dc.document.getString("name") ?: "Project"
+
+                    when (dc.type) {
+                        DocumentChange.Type.ADDED -> {
+                            NotificationHelper.sendNotification(
+                                requireContext(),
+                                "New Project Added",
+                                "You were added to $projectName"
+                            )
+                        }
+                        DocumentChange.Type.MODIFIED -> {
+                            NotificationHelper.sendNotification(
+                                requireContext(),
+                                "Project Updated",
+                                "$projectName has new updates"
+                            )
+                        }
+                        DocumentChange.Type.REMOVED -> {
+                            NotificationHelper.sendNotification(
+                                requireContext(),
+                                "Removed From Project",
+                                "You were removed from $projectName"
+                            )
+                        }
+                    }
+                }
+            }
+    }
 
     @SuppressLint("MissingInflatedId")
     override fun onCreateView(
@@ -33,6 +79,8 @@ class FragmentProjects : Fragment() {
         container: ViewGroup?,
         savedInstanceState: Bundle?
     ): View? {
+        // starting listener for changes to notify user
+        startProjectListener()
         val view = inflater.inflate(R.layout.fragment_projects_view, container, false)
 
         recyclerView = view.findViewById(R.id.taskProjectCardRecyclerView)
@@ -137,6 +185,9 @@ class FragmentProjects : Fragment() {
             }
         })
     }
-
+    override fun onDestroyView() {
+        projectListenerRegistration?.remove()
+        super.onDestroyView()
+    }
 
 }
