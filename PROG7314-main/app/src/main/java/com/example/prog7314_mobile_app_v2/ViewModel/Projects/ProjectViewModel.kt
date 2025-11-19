@@ -16,16 +16,15 @@ class ProjectViewModel (application: Application) :
     BaseViewModel<ProjectEntity>(application) {
     override val repository = ProjectRepository(application)
 
-    fun fetchProjects(uid: String) {
-        viewModelScope.launch {
-            try {
-                repository.fetchAndSaveProjects(uid)
-                loadAll() // Refresh LiveData after fetching new data
-            } catch (e: Exception) {
-                Log.e("Projects", "ViewModel - Error fetching escalations: ${e.message}", e)
-            }
+    suspend fun fetchProjects(uid: String) {
+        try {
+            repository.fetchAndSaveProjects(uid)
+            loadAll()
+        } catch (e: Exception) {
+            Log.e("Projects", "ViewModel - Error fetching escalations: ${e.message}", e)
         }
     }
+
 
     fun testFetchProjects(uid: String) {
         viewModelScope.launch {

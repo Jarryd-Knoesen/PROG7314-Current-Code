@@ -10,10 +10,13 @@ import android.view.ViewGroup
 import android.widget.Button
 import androidx.appcompat.app.AppCompatActivity
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.example.prog7314_mobile_app_v2.Retrofit.ApiClient
 import com.example.prog7314_mobile_app_v2.Retrofit.ProjectsApi
+import com.example.prog7314_mobile_app_v2.RoomDB.Projects.ProjectRepository
+import com.example.prog7314_mobile_app_v2.RoomDB.UserSession.UserSessionRepository
 import com.example.prog7314_mobile_app_v2.adapters.ProjectAdapter
 import com.example.prog7314_mobile_app_v2.models.ProjectModel
 import com.example.prog7314_mobile_app_v2.services.NotificationHelper
@@ -21,6 +24,7 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.DocumentChange
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
+import kotlinx.coroutines.launch
 import retrofit2.Call
 import retrofit2.Callback
 import retrofit2.Response
@@ -111,28 +115,77 @@ class FragmentProjects : Fragment() {
     }
 
     private fun fetchProjectsFromApi() {
-        val api = ApiClient.instance.create(ProjectsApi::class.java)
-        val currentUserUid = FirebaseAuth.getInstance().currentUser?.uid ?: ""
+        Log.d("Projects", "Fragment - Fetching projects from API")
+        val repo = UserSessionRepository(requireContext())
+        val projectRepo = ProjectRepository(requireContext())
 
-        api.getAllProjects().enqueue(object : Callback<List<ProjectModel>> {
-            override fun onResponse(call: Call<List<ProjectModel>>, response: Response<List<ProjectModel>>) {
-                if (response.isSuccessful) {
-                    val projects = response.body()
-                    if (projects != null) {
-                        projectsList.clear()
-                        projectsList.addAll(projects.sortedBy { it.name })
-                        adapter.updateProjects(projectsList)
-                        Log.d("API_SUCCESS", "Loaded ${projectsList.size} projects for user")
+        lifecycleScope.launch {
+            val session = repo.getSession()
+            if (session == null) {
+                Log.e("Projects", "Fragment - No user session found")
+                loadProjectsFromRoom(projectRepo)
+                return@launch
+            }
+
+            Log.d("Projects", "Fragment - User session found")
+            val uid = session.uid
+
+            Log.d("Projects", "Fragment - Fetching projects for user: $uid")
+            val api = ApiClient.instance.create(ProjectsApi::class.java)
+
+            api.getAllProjectsByUserUid(uid).enqueue(object : Callback<List<ProjectModel>> {
+                override fun onResponse(
+                    call: Call<List<ProjectModel>>,
+                    response: Response<List<ProjectModel>>
+                ) {
+                    if (response.isSuccessful) {
+                        val projects = response.body()
+                        if (projects != null) {
+                            projectsList.clear()
+                            projectsList.addAll(projects.sortedBy { it.name })
+                            adapter.updateProjects(projectsList)
+                            Log.d("Projects", "Loaded ${projectsList.size} projects from API")
+                        }
+                    } else {
+                        Log.e("Projects", "API returned ${response.code()}")
+                        Log.e("Projects", "Fragment - Loading projects from Room")
+                        loadProjectsFromRoom(projectRepo)
                     }
-                } else {
-                    Log.e("API_ERROR", "Error code: ${response.code()}")
                 }
-            }
 
-            override fun onFailure(call: Call<List<ProjectModel>>, t: Throwable) {
-                Log.e("API_FAILURE", "Failed to fetch projects: ${t.message}")
+                override fun onFailure(call: Call<List<ProjectModel>>, t: Throwable) {
+                    Log.e("Projects", "Failed: ${t.message}")
+                    loadProjectsFromRoom(projectRepo)
+                }
+            })
+        }
+    }
+
+    private fun loadProjectsFromRoom(projectRepo: ProjectRepository) {
+        lifecycleScope.launch {
+            val localProjects = projectRepo.getAll()
+
+            if (localProjects.isNotEmpty()) {
+                Log.d("ROOM_FALLBACK", "Loaded ${localProjects.size} projects from Room")
+
+                projectsList.clear()
+                projectsList.addAll(
+                    localProjects.map {
+                        ProjectModel(
+                            projectID = it.projectID,
+                            name = it.name,
+                            description = "",
+                            memberUids = it.memberUids,
+                            createdAt = null
+                        )
+                    }.sortedBy { it.name }
+                )
+
+                adapter.updateProjects(projectsList)
+            } else {
+                Log.e("ROOM_FALLBACK", "No offline projects found to display")
             }
-        })
+        }
     }
 
     private fun openProjectTasks(project: ProjectModel) {

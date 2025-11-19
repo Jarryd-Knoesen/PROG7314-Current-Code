@@ -11,7 +11,7 @@ object TaskRepository {
             "Push latest version to production",
             getDate(2025, 8, 14),
             "Jarryd",
-            Color.parseColor("#28A745"),
+            "#28A745",
             "Completed",
             "P001" // belongs to Library Management System
         ),
@@ -21,7 +21,7 @@ object TaskRepository {
             "Perform full backup of database and application files",
             getDate(2025, 8, 15),
             "Jarryd",
-            Color.parseColor("#007BFF"),
+            "#007BFF",
             "Doing",
             "P002" // Weather Forecast App
         ),
@@ -31,7 +31,7 @@ object TaskRepository {
             "Investigate and resolve user login timeout issue",
             getDate(2025, 8, 16),
             "Jarryd",
-            Color.parseColor("#007BFF"),
+            "#007BFF",
             "Doing",
             "P003" // Online Grocery Platform
         ),
@@ -41,7 +41,7 @@ object TaskRepository {
             "Prepare and configure laptops for new employees",
             getDate(2025, 8, 17),
             "Jarryd",
-            Color.parseColor("#DC3545"),
+            "#DC3545",
             "Issue / Stuck",
             "P004" // Fitness Tracker
         ),
@@ -51,7 +51,7 @@ object TaskRepository {
             "Review firewall rules and security settings",
             getDate(2025, 8, 18),
             "Jarryd",
-            Color.parseColor("#B0B0B0"),
+            "#B0B0B0",
             "In Que To Start",
             "P005" // Smart Home Controller
         ),
@@ -61,7 +61,7 @@ object TaskRepository {
             "Test laptops for new employees",
             getDate(2025, 8, 17),
             "Jarryd",
-            Color.parseColor("#007BFF"),
+            "#007BFF",
             "Doing",
             "P004" // Fitness Tracker
         )

@@ -17,7 +17,7 @@ import com.example.prog7314_mobile_app_v2.RoomDB.UserSession.UserSessionEntity
         ProjectEntity::class,
         UserSessionEntity::class
     ],
-    version = 1,
+    version = 3,
     exportSchema = false
 )
 

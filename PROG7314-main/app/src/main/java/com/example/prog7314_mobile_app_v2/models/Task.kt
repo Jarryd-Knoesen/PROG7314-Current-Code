@@ -7,10 +7,10 @@ data class Task(
     val taskID: String,
     val name: String,
     val description: String,
-    val dueDate: Date,  // Now using Date type
-    val assignedTo: String,
-    val colorStatus: Int,
-    val status: String,
+    var dueDate: Date?,  // Now using Date type
+    val assignedTo: String?,
+    var colorStatus: String,
+    var status: String?,
     val projectID: String // Links to a project
 ) : Serializable
 

@@ -45,7 +45,7 @@ class TaskAdapter (
         holder.taskName.text = task.name
         holder.taskDueDate.text = "Due: ${dateFormat.format(task.dueDate)}"
 //        holder.taskDueDate.text = dateFormat.format(task.dueDate)
-        holder.taskColor.setCardBackgroundColor(task.colorStatus)
+        holder.taskColor.setCardBackgroundColor(Color.parseColor(task.colorStatus))
 
         holder.itemView.setOnClickListener {
             onTaskClick(task)

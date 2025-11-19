@@ -17,7 +17,7 @@ interface TasksApi {
 
 
     @PUT("projects/{projectId}/tasks/{taskId}")
-    fun updateTask(@Path("projectId") projectId: String, @Path("taskId") taskId: String, @Body task: TaskModel): Call<Void>
+    fun updateTask(@Path("projectId") projectId: String, @Path("taskId") taskId: String, @Body task: Map<String, String?>): Call<Void>
 
     @DELETE("projects/{projectId}/tasks/{taskId}")
     fun deleteTask(@Path("projectId") projectId: String, @Path("taskId") taskId: String): Call<Void>

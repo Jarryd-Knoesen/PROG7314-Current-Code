@@ -23,11 +23,18 @@ interface ProjectsApi {
     @DELETE("projects/{id}")
     fun deleteProject(@Path("id") id: String): Call<Void>
 
-    @POST("projects/{id}/assign-user")
-    fun assignUserToProject( @Path("id") id: String, @Body user: AssignUserModel ): Call<Void>
+    @POST("projects/{id}/{email}/assign-user")
+    fun assignUserToProject(
+        @Path("id") id: String,
+        @Path("email") email: String
+    ): Call<Void>
+
 
     @GET("projects/user/projects/tasks/{uid}")
     fun getProjectsAndTasksAndUsersByUserId(@Path("uid") uid: String): Call<List<ProjectsModel>>
+
+    @GET("projects/all/projects/user/{uid}")
+    fun getAllProjectsByUserUid(@Path("uid") uid: String): Call<List<ProjectModel>>
 
 
 

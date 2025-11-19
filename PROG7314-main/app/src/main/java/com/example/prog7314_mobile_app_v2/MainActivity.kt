@@ -10,6 +10,7 @@ import android.widget.*
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import com.google.android.gms.auth.api.signin.GoogleSignIn
 import com.google.android.gms.auth.api.signin.GoogleSignInClient
@@ -20,6 +21,8 @@ import com.google.firebase.auth.GoogleAuthProvider
 import com.google.firebase.firestore.FirebaseFirestore
 import com.example.prog7314_mobile_app_v2.RoomDB.UserSession.UserSessionEntity
 import com.example.prog7314_mobile_app_v2.RoomDB.UserSession.UserSessionRepository
+import com.example.prog7314_mobile_app_v2.ViewModel.Projects.ProjectViewModel
+import com.example.prog7314_mobile_app_v2.ViewModel.Projects.ProjectViewModelFactory
 import kotlinx.coroutines.launch
 import com.example.prog7314_mobile_app_v2.security.BiometricHelper
 import com.example.prog7314_mobile_app_v2.security.SecurePrefs
@@ -30,9 +33,19 @@ class MainActivity : AppCompatActivity() {
     private lateinit var googleSignInClient: GoogleSignInClient
     private val db = FirebaseFirestore.getInstance()
 
+    private lateinit var projectViewModel: ProjectViewModel
+    private lateinit var userPassword: String
+
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
+
+        projectViewModel = ViewModelProvider(
+            this,
+            ProjectViewModelFactory(application)
+        ).get(ProjectViewModel::class.java)
+
 
         auth = FirebaseAuth.getInstance()
 
@@ -89,6 +102,7 @@ class MainActivity : AppCompatActivity() {
         loginButton.setOnClickListener {
             val email = emailField.text.toString()
             val password = passwordField.text.toString()
+            userPassword = password
 
             if (email.isNotEmpty() && password.isNotEmpty()) {
 
@@ -152,8 +166,9 @@ class MainActivity : AppCompatActivity() {
     // HANDLE LOGIN SUCCESS - NO CHANGES MADE
     // ----------------------------------------
     private fun proceedLogin(uid: String) {
-        val userRef = db.collection("users").document(uid)
+        setContentView(R.layout.activity_loading) // Shows a loading screen
 
+        val userRef = db.collection("users").document(uid)
         userRef.get().addOnSuccessListener { doc ->
             if (doc.exists()) {
                 val email = doc.getString("email") ?: ""
@@ -178,13 +193,20 @@ class MainActivity : AppCompatActivity() {
                             surname = surname,
                             phone = phone,
                             theme = theme,
-                            language = language
+                            language = language,
+                            password = userPassword
                         )
                     )
-                }
 
-                startActivity(Intent(this, Home::class.java))
-                finish()
+                    // Wait for sync to finish
+                    Log.d("Projects", "Login - Fetching projects for user")
+                    projectViewModel.fetchProjects(uid)
+                    Log.d("Projects", "Login - Waiting for sync to finish")
+
+                    // Start Home only AFTER sync
+                    startActivity(Intent(this@MainActivity, Home::class.java))
+                    finish()
+                }
             } else {
                 Toast.makeText(this, "User data not found", Toast.LENGTH_SHORT).show()
             }

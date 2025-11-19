@@ -50,9 +50,9 @@ class TaskOverviewAdapter(private var tasks: List<Task>) :
         holder.taskDocs.text = "📄"
 
         holder.taskStatus.text = when (task.colorStatus) {
-            Color.parseColor("#28A745") -> "Completed"
-            Color.parseColor("#007BFF") -> "Doing"
-            Color.parseColor("#DC3545") -> "Issue"
+            "#28A745" -> "Completed"
+            "#007BFF" -> "Doing"
+            "#DC3545" -> "Issue"
             else -> "To Do"
         }
     }

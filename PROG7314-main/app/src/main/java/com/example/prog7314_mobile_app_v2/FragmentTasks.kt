@@ -23,6 +23,7 @@ import java.text.SimpleDateFormat
 import java.util.Locale
 import java.util.UUID
 import androidx.core.graphics.toColorInt
+import androidx.lifecycle.lifecycleScope
 import com.example.prog7314_mobile_app_v2.Retrofit.ApiClient
 import com.example.prog7314_mobile_app_v2.Retrofit.ProjectsApi
 import com.example.prog7314_mobile_app_v2.Retrofit.TasksApi
@@ -36,6 +37,7 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.DocumentChange
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
+import kotlinx.coroutines.launch
 import retrofit2.Retrofit
 import java.util.Date
 import java.util.TimeZone
@@ -217,7 +219,7 @@ class FragmentTasks : Fragment() {
     // Shows the add member pop up
     @SuppressLint("MissingInflatedId")
     private fun showAddMemberDialog(projectID: String?) {
-        Log.d("AddMemberDialog", "Opening add member dialog for projectID: $projectID")
+        Log.d("Task", "Add Member - Opening add member dialog for projectID: $projectID")
 
         val builder = AlertDialog.Builder(requireContext())
         val inflater = layoutInflater
@@ -229,45 +231,46 @@ class FragmentTasks : Fragment() {
             .setTitle(getString(R.string.add_member_title))
             .setPositiveButton(getString(R.string.add_member_button)) { dialog, _ ->
                 val email = emailInput.text.toString().trim()
-                Log.d("AddMemberDialog", "User input email: $email")
+                Log.d("Task", "Add Member - User input email: $email")
 
                 if (email.isNotEmpty() && projectID != null) {
-                    Log.d("AddMemberDialog", "Attempting to assign user to project.")
+                    Log.d("Task", "Add Member - Attempting to assign user to project.")
                     val api = ApiClient.instance.create(ProjectsApi::class.java)
                     val request = AssignUserModel(email)
 
-                    api.assignUserToProject(projectID, request)
+                    api.assignUserToProject(projectID, email)
+
                         .enqueue(object : retrofit2.Callback<Void> {
                             override fun onResponse(call: retrofit2.Call<Void>, response: retrofit2.Response<Void>) {
                                 if (response.isSuccessful) {
-                                    Log.d("AddMemberDialog", "User added successfully: $email")
+                                    Log.d("Task", "Add Member - User added successfully: $email")
                                     Toast.makeText(requireContext(), "User $email added successfully", Toast.LENGTH_SHORT).show()
                                 } else {
-                                    Log.e("AddMemberDialog", "Failed to add user. Response code: ${response.code()}")
+                                    Log.e("Task", "Add Member - Failed to add user. Response code: ${response.code()}")
                                     Toast.makeText(requireContext(), "Error adding user", Toast.LENGTH_SHORT).show()
                                 }
                             }
 
                             override fun onFailure(call: retrofit2.Call<Void>, t: Throwable) {
-                                Log.e("AddMemberDialog", "API call failed", t)
+                                Log.e("Task", "Add Member - API call failed", t)
                                 Toast.makeText(requireContext(), "Error adding user", Toast.LENGTH_SHORT).show()
                             }
                         })
 
                 } else {
-                    Log.d("AddMemberDialog", "Email is empty or projectID is null.")
+                    Log.d("Task", "Add Member - Email is empty or projectID is null.")
                     android.widget.Toast.makeText(requireContext(), getString(R.string.add_member_email_empty_alert), android.widget.Toast.LENGTH_SHORT).show()
                 }
                 dialog.dismiss()
             }
             .setNegativeButton(getString(R.string.add_member_cancel_button)) { dialog, _ ->
-                Log.d("AddMemberDialog", "Add member dialog canceled.")
+                Log.d("Task", "Add Member - Add member dialog canceled.")
                 dialog.dismiss()
             }
 
         val dialog = builder.create()
         dialog.show()
-        Log.d("AddMemberDialog", "Add member dialog shown.")
+        Log.d("Task", "Add Member - Add member dialog shown.")
     }
 
 
@@ -276,7 +279,7 @@ class FragmentTasks : Fragment() {
     // Shows the add task pop up
     @SuppressLint("MissingInflatedId")
     private fun showAddTaskDialog(projectID: String?) {
-        Log.d("AddTaskDialog", "Opening add task dialog for projectID: $projectID")
+        Log.d("Task", "Add Task - Opening add task dialog for projectID: $projectID")
 
         val builder = AlertDialog.Builder(requireContext())
         val inflater = layoutInflater
@@ -302,18 +305,18 @@ class FragmentTasks : Fragment() {
                 override fun onResponse(call: retrofit2.Call<ProjectModel>, response: retrofit2.Response<ProjectModel>) {
                     if (response.isSuccessful) {
                         val project = response.body()
-                        Log.d("AddTaskDialog", "Loaded project members: ${project?.memberUids}")
+                        Log.d("Task", "Add Task - Loaded project members: ${project?.memberUids}")
                         project?.memberUids?.let { members ->
                             membersList.addAll(members)
                             membersAdapter.notifyDataSetChanged()
                         }
                     } else {
-                        Log.e("AddTaskDialog", "Failed to load members. Response code: ${response.code()}")
+                        Log.e("Task", "Add Task - Failed to load members. Response code: ${response.code()}")
                     }
                 }
 
                 override fun onFailure(call: retrofit2.Call<ProjectModel>, t: Throwable) {
-                    Log.e("AddTaskDialog", "Error loading project members", t)
+                    Log.e("Task", "Add Task - Error loading project members", t)
                 }
             })
         }
@@ -328,12 +331,12 @@ class FragmentTasks : Fragment() {
                 val yearStr = yearInput.text.toString().trim()
                 val assignedTo = assignedToSpinner.selectedItem.toString()
 
-                Log.d("AddTaskDialog", "Task input - Name: $taskName, Description: $taskDescription, Day: $dayStr, Month: $monthStr, Year: $yearStr, AssignedTo: $assignedTo")
+                Log.d("Task", "Add Task - Task input - Name: $taskName, Description: $taskDescription, Day: $dayStr, Month: $monthStr, Year: $yearStr, AssignedTo: $assignedTo")
 
                 if (taskName.isEmpty() || taskDescription.isEmpty() ||
                     dayStr.isEmpty() || monthStr.isEmpty() || yearStr.isEmpty() ||
                     assignedTo == getString(R.string.add_task_select_member_text)) {
-                    Log.d("AddTaskDialog", "Validation failed - required fields missing.")
+                    Log.d("Task", "Add Task - Validation failed - required fields missing.")
                     android.widget.Toast.makeText(requireContext(), getString(R.string.add_task_fields_error), android.widget.Toast.LENGTH_SHORT).show()
                     return@setPositiveButton
                 }
@@ -351,7 +354,7 @@ class FragmentTasks : Fragment() {
                     val dateFormat = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.getDefault())
                     dateFormat.timeZone = TimeZone.getTimeZone("UTC")
                     val dueDateString = dateFormat.format(dueDate)
-                    Log.d("AddTaskDialog", "Parsed due date: $dueDateString")
+                    Log.d("Task", "Add Task - Parsed due date: $dueDateString")
 
                     if (projectID != null) {
                         val api = ApiClient.instance.create(TasksApi::class.java)
@@ -365,42 +368,42 @@ class FragmentTasks : Fragment() {
                             status = getString(R.string.add_task_status_set)
                         )
 
-                        Log.d("AddTaskDialog", "Creating task: $newTask")
+                        Log.d("Task", "Add Task - Creating task: $newTask")
                         api.createTask(projectID, newTask)
                             .enqueue(object : retrofit2.Callback<TaskModel> {
                                 override fun onResponse(call: retrofit2.Call<TaskModel>, response: retrofit2.Response<TaskModel>) {
-                                    Log.d("AddTaskDialog", "API Response: ${response.code()}")
+                                    Log.d("Task", "Add Task - API Response: ${response.code()}")
                                     if (response.isSuccessful) {
-                                        Log.d("AddTaskDialog", "Task created successfully.")
+                                        Log.d("Task", "Add Task - Task created successfully.")
                                         android.widget.Toast.makeText(requireContext(), getString(R.string.add_task_successful), android.widget.Toast.LENGTH_SHORT).show()
                                         loadTasks(projectID)
                                     } else {
-                                        Log.e("AddTaskDialog", "Failed to create task. Response code: ${response.code()}")
+                                        Log.e("Task", "Add Task - Failed to create task. Response code: ${response.code()}")
                                         android.widget.Toast.makeText(requireContext(), getString(R.string.add_task_error_date), android.widget.Toast.LENGTH_SHORT).show()
                                     }
                                 }
 
                                 override fun onFailure(call: retrofit2.Call<TaskModel>, t: Throwable) {
-                                    Log.e("AddTaskDialog", "API call failed", t)
+                                    Log.e("Task", "Add Task - API call failed", t)
                                     android.widget.Toast.makeText(requireContext(), getString(R.string.add_task_error_date), android.widget.Toast.LENGTH_SHORT).show()
                                 }
                             })
                     }
                 } catch (e: Exception) {
-                    Log.e("AddTaskDialog", "Exception parsing date or creating task", e)
+                    Log.e("Task", "Add Task - Exception parsing date or creating task", e)
                     android.widget.Toast.makeText(requireContext(), getString(R.string.add_task_error_date), android.widget.Toast.LENGTH_SHORT).show()
                 }
 
                 dialog.dismiss()
             }
             .setNegativeButton(getString(R.string.add_task_cancel_button)) { dialog, _ ->
-                Log.d("AddTaskDialog", "Add task dialog canceled.")
+                Log.d("Task", "Add Task - Add task dialog canceled.")
                 dialog.dismiss()
             }
 
         val dialog = builder.create()
         dialog.show()
-        Log.d("AddTaskDialog", "Add task dialog shown.")
+        Log.d("Task", "Add Task - Add task dialog shown.")
     }
 
 
@@ -419,18 +422,43 @@ class FragmentTasks : Fragment() {
     }
 
     private fun deleteTask(task: Task) {
-        TaskRepository.tasks.remove(task)
-
-        // Refresh the list
         val projectID = arguments?.getString("projectID")
-        tasksList = TaskRepository.tasks
-            .filter { it.projectID == projectID }
-            .sortedBy { it.dueDate }
+        if (projectID == null) {
+            Log.e("Task", "deleteTask - Project ID is null, cannot delete task")
+            Toast.makeText(requireContext(), "Project ID not found", Toast.LENGTH_SHORT).show()
+            return
+        }
 
-        adapter.updateTasks(tasksList)
+        Log.d("Task", "deleteTask - Attempting to delete task: ${task.name} (${task.taskID}) from project: $projectID")
 
-        android.widget.Toast.makeText(requireContext(), getString(R.string.delete_task_task_deleted_confirmation), android.widget.Toast.LENGTH_SHORT).show()
+        // Call API to delete the task
+        tasksApi.deleteTask(projectID, task.taskID).enqueue(object : retrofit2.Callback<Void> {
+            override fun onResponse(call: retrofit2.Call<Void>, response: retrofit2.Response<Void>) {
+                if (response.isSuccessful) {
+                    Log.d("Task", "deleteTask - API deletion successful for task: ${task.name} (${task.taskID})")
+
+                    // Remove locally
+                    TaskRepository.tasks.remove(task)
+                    tasksList = TaskRepository.tasks
+                        .filter { it.projectID == projectID }
+                        .sortedBy { it.dueDate }
+
+                    adapter.updateTasks(tasksList)
+                    Toast.makeText(requireContext(), "Task deleted successfully", Toast.LENGTH_SHORT).show()
+                } else {
+                    Log.e("Task", "deleteTask - API deletion failed with code: ${response.code()}, message: ${response.message()}")
+                    Toast.makeText(requireContext(), "Failed to delete task. Code: ${response.code()}", Toast.LENGTH_SHORT).show()
+                }
+            }
+
+            override fun onFailure(call: retrofit2.Call<Void>, t: Throwable) {
+                Log.e("Task", "deleteTask - API call failed for task: ${task.name} (${task.taskID})", t)
+                Toast.makeText(requireContext(), "Error deleting task: ${t.message}", Toast.LENGTH_SHORT).show()
+            }
+        })
     }
+
+
 
     private fun loadTasks(projectID: String) {
         tasksApi.getTasksByProject(projectID).enqueue(object : retrofit2.Callback<List<TaskModel>> {
@@ -440,6 +468,7 @@ class FragmentTasks : Fragment() {
             ) {
                 if (response.isSuccessful) {
                     val taskModels = response.body() ?: emptyList()
+
                     val tasks = taskModels.map { model ->
                         Task(
                             taskID = model.id ?: UUID.randomUUID().toString(),
@@ -447,7 +476,7 @@ class FragmentTasks : Fragment() {
                             description = model.description ?: "",
                             dueDate = model.dueDate ?: Date(),
                             assignedTo = model.assignedTo,
-                            colorStatus = model.colorStatus.toColorInt(),
+                            colorStatus = model.colorStatus,
                             status = model.status,
                             projectID = projectID
                         )
@@ -455,16 +484,49 @@ class FragmentTasks : Fragment() {
 
                     adapter.updateTasks(tasks)
                 } else {
-                    android.widget.Toast.makeText(requireContext(), "Failed to load tasks", android.widget.Toast.LENGTH_SHORT).show()
+                    Log.e("Task", "Load Task - Task API failed with code: ${response.code()}")
+                    loadTasksFromRoom(projectID)
                 }
             }
 
             override fun onFailure(call: retrofit2.Call<List<TaskModel>>, t: Throwable) {
-                android.widget.Toast.makeText(requireContext(), "Error: ${t.message}", android.widget.Toast.LENGTH_SHORT).show()
-                Log.e("API_FAILURE", "Error loading tasks: ${t.message}")
+                Log.e("Task", "Load Task - Failed to load tasks: ${t.message}")
+                loadTasksFromRoom(projectID)
             }
         })
     }
+
+    private fun loadTasksFromRoom(projectID: String) {
+        val projectRepo = com.example.prog7314_mobile_app_v2.RoomDB.Projects.ProjectRepository(requireContext())
+
+        // Load tasks from stored projects in Room
+        lifecycleScope.launch {
+            val allProjects = projectRepo.getAll()
+            val projectEntity = allProjects.find { it.projectID == projectID }
+
+            if (projectEntity != null) {
+                val roomTasks = projectEntity.tasks.map { taskEntity ->
+                    Task(
+                        taskID = taskEntity.id,
+                        name = taskEntity.name,
+                        description = taskEntity.description ?: "",
+                        dueDate = Date(),  // If you want real datetime, add a field in Room
+                        assignedTo = taskEntity.assignedTo,
+                        colorStatus = (taskEntity.colorStatus ?: "#B0B0B0"),
+                        status = taskEntity.status,
+                        projectID = projectID
+                    )
+                }
+
+                adapter.updateTasks(roomTasks)
+                Toast.makeText(requireContext(), "Loaded tasks offline", Toast.LENGTH_SHORT).show()
+            } else {
+                Toast.makeText(requireContext(), "No offline tasks available", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+
     override fun onDestroyView() {
         taskListenerRegistration?.remove()
         super.onDestroyView()
